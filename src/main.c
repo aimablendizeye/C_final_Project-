@@ -69,7 +69,18 @@ char dashboardNet[50] = "0.00";
 char dashboardAttendance[30] = "0%";
 char dashboardDepartments[500] = "";
 
+/* Dashboard color theme */
+#define COLOR_NAVY       RGB(23, 43, 77)
+#define COLOR_BLUE       RGB(40, 120, 208)
+#define COLOR_BACKGROUND RGB(243, 246, 250)
+#define COLOR_WHITE      RGB(255, 255, 255)
+#define COLOR_TEXT       RGB(45, 55, 72)
+#define COLOR_GREEN      RGB(35, 155, 112)
+#define COLOR_RED        RGB(217, 74, 74)
+#define COLOR_GREY       RGB(146, 153, 163)
+
 /* Create the dashboard navigation buttons */
+
 void CreateNavigationButtons(HWND hwnd)
 {
     const char *labels[] = {
@@ -94,20 +105,28 @@ void CreateNavigationButtons(HWND hwnd)
 
     for (int i = 0; i < 7; i++)
     {
-        CreateWindowExA(
+        HWND button = CreateWindowExA(
             0,
             "BUTTON",
             labels[i],
-            WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON,
-            20, 150 + (i * 55),
-            180, 42,
+            WS_CHILD | WS_VISIBLE | BS_OWNERDRAW,
+            15, 145 + (i * 55),
+            190, 43,
             hwnd,
             (HMENU)(INT_PTR)ids[i],
             GetModuleHandleA(NULL),
             NULL
         );
+
+        SendMessageA(
+            button,
+            WM_SETFONT,
+            (WPARAM)GetStockObject(DEFAULT_GUI_FONT),
+            TRUE
+        );
     }
 }
+
 
 
 /* Calculate dashboard statistics from saved files */
@@ -311,217 +330,404 @@ void RefreshDashboard(HWND hwnd)
 
 
 /* Main window procedure */
-LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg,
-                            WPARAM wParam, LPARAM lParam)
+
+LRESULT CALLBACK WindowProc(
+    HWND hwnd,
+    UINT uMsg,
+    WPARAM wParam,
+    LPARAM lParam)
 {
     switch (uMsg)
     {
-       case WM_CREATE:
+        /* ==================================
+           CREATE MAIN WINDOW
+        ================================== */
+        case WM_CREATE:
 
             CreateNavigationButtons(hwnd);
 
-        CreateWindowA(
-           "BUTTON",
-           "Refresh Dashboard",
-           WS_VISIBLE | WS_CHILD | BS_PUSHBUTTON,
-           900, 105, 140, 30,
-           hwnd,
-           (HMENU)ID_REFRESH_DASHBOARD,
-            GetModuleHandle(NULL),
-            NULL
+            CreateWindowA(
+                "BUTTON",
+                "Refresh Dashboard",
+                WS_VISIBLE | WS_CHILD | BS_PUSHBUTTON,
+                900, 105, 140, 30,
+                hwnd,
+                (HMENU)(INT_PTR)ID_REFRESH_DASHBOARD,
+                GetModuleHandleA(NULL),
+                NULL
             );
 
             LoadDashboardData(
-            dashboardEmployees,
-            dashboardGross,
-            dashboardNet,
-            dashboardAttendance,
-            dashboardDepartments
-    );
+                dashboardEmployees,
+                dashboardGross,
+                dashboardNet,
+                dashboardAttendance,
+                dashboardDepartments
+            );
 
-    LoadRecentActivities(dashboardActivities);
+            LoadRecentActivities(dashboardActivities);
 
-    return 0;
+            return 0;
+
+
+        /* ==================================
+           HANDLE BUTTON CLICKS
+        ================================== */
         case WM_COMMAND:
+
             switch (LOWORD(wParam))
             {
-
                 case ID_REFRESH_DASHBOARD:
-                     RefreshDashboard(hwnd);
-                     break;
+
+                    RefreshDashboard(hwnd);
+                    break;
+
                 case ID_DASHBOARD:
-                    MessageBoxA(hwnd, "You are on the Dashboard.",
-                                "Dashboard", MB_OK);
+
+                    MessageBoxA(
+                        hwnd,
+                        "You are on the Dashboard.",
+                        "Dashboard",
+                        MB_OK
+                    );
                     break;
 
                 case ID_EMPLOYEES:
+
                     ShowEmployeeForm(hwnd);
                     break;
 
-               case ID_ATTENDANCE:
+                case ID_ATTENDANCE:
+
                     ShowAttendanceForm(hwnd);
                     break;
 
-              case ID_PAYROLL:
-                   ShowPayrollForm(hwnd);
-                   break;
+                case ID_PAYROLL:
 
-              case ID_PAYSLIPS:
-                   ShowPayslipForm(hwnd);
-                   break;
+                    ShowPayrollForm(hwnd);
+                    break;
 
-             case ID_HISTORY:
-                  ShowHistoryForm(hwnd);
-                  break;
+                case ID_PAYSLIPS:
 
-            case ID_REPORTS:
-                 ShowReportForm(hwnd);
-                 break;
+                    ShowPayslipForm(hwnd);
+                    break;
+
+                case ID_HISTORY:
+
+                    ShowHistoryForm(hwnd);
+                    break;
+
+                case ID_REPORTS:
+
+                    ShowReportForm(hwnd);
+                    break;
             }
+
             return 0;
 
+
+        /* ==================================
+           DRAW DASHBOARD
+        ================================== */
         case WM_PAINT:
         {
             PAINTSTRUCT ps;
             HDC hdc = BeginPaint(hwnd, &ps);
 
-            RECT client;
-            GetClientRect(hwnd, &client);
+            RECT clientRect;
+            GetClientRect(hwnd, &clientRect);
 
-            /* Main background */
-            HBRUSH background = CreateSolidBrush(RGB(245, 247, 250));
-            FillRect(hdc, &client, background);
-            DeleteObject(background);
 
-            /* Sidebar */
-            RECT sidebar = {0, 0, 220, client.bottom};
-            HBRUSH navy = CreateSolidBrush(RGB(25, 42, 70));
-            FillRect(hdc, &sidebar, navy);
-            DeleteObject(navy);
+            /* 1. Main background */
 
-            /* Fonts */
+            HBRUSH backgroundBrush =
+                CreateSolidBrush(COLOR_BACKGROUND);
+
+            FillRect(
+                hdc,
+                &clientRect,
+                backgroundBrush
+            );
+
+            DeleteObject(backgroundBrush);
+
+
+            /* 2. Navy sidebar */
+
+            RECT sidebarRect = {
+                0, 0, 220, clientRect.bottom
+            };
+
+            HBRUSH sidebarBrush =
+                CreateSolidBrush(COLOR_NAVY);
+
+            FillRect(
+                hdc,
+                &sidebarRect,
+                sidebarBrush
+            );
+
+            DeleteObject(sidebarBrush);
+
+
+            /* 3. Create fonts */
+
             HFONT headingFont = CreateFontA(
-                28, 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE,
-                DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
-                CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY,
-                DEFAULT_PITCH, "Segoe UI"
+                28, 0, 0, 0,
+                FW_BOLD,
+                FALSE, FALSE, FALSE,
+                DEFAULT_CHARSET,
+                OUT_DEFAULT_PRECIS,
+                CLIP_DEFAULT_PRECIS,
+                CLEARTYPE_QUALITY,
+                DEFAULT_PITCH,
+                "Segoe UI"
             );
 
             HFONT normalFont = CreateFontA(
-                16, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
-                DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
-                CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY,
-                DEFAULT_PITCH, "Segoe UI"
+                16, 0, 0, 0,
+                FW_NORMAL,
+                FALSE, FALSE, FALSE,
+                DEFAULT_CHARSET,
+                OUT_DEFAULT_PRECIS,
+                CLIP_DEFAULT_PRECIS,
+                CLEARTYPE_QUALITY,
+                DEFAULT_PITCH,
+                "Segoe UI"
             );
 
             HFONT smallFont = CreateFontA(
-                14, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
-                DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
-                CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY,
-                DEFAULT_PITCH, "Segoe UI"
+                14, 0, 0, 0,
+                FW_NORMAL,
+                FALSE, FALSE, FALSE,
+                DEFAULT_CHARSET,
+                OUT_DEFAULT_PRECIS,
+                CLIP_DEFAULT_PRECIS,
+                CLEARTYPE_QUALITY,
+                DEFAULT_PITCH,
+                "Segoe UI"
             );
 
-            /* Sidebar heading */
-            DrawLabel(hdc, "PAYROLL SYSTEM",
-                      20, 35, 190, 35,
-                      headingFont, RGB(255, 255, 255));
 
-            DrawLabel(hdc, "EMPLOYEE MANAGEMENT",
-                      20, 80, 190, 25,
-                      smallFont, RGB(190, 205, 225));
+            /* 4. Sidebar title */
 
-            /* Main dashboard heading */
-            DrawLabel(hdc, "Dashboard",
-                      250, 35, 500, 45,
-                      headingFont, RGB(30, 45, 65));
+            DrawLabel(
+                hdc,
+                "PAYROLL SYSTEM",
+                20, 35, 190, 35,
+                headingFont,
+                COLOR_WHITE
+            );
 
-            DrawLabel(hdc, "Welcome to your Employee Payroll System",
-                      250, 85, 600, 30,
-                      normalFont, RGB(100, 110, 125));
-
-            /* Summary cards */
-         DrawCard(hdc, 250, 150, "Active Employees",
-         dashboardEmployees, smallFont, headingFont);
-
-         DrawCard(hdc, 520, 150, "Gross Payroll",
-         dashboardGross, smallFont, headingFont);
-
-         DrawCard(hdc, 790, 150, "Attendance Rate",
-         dashboardAttendance, smallFont, headingFont);
-
-         DrawCard(hdc, 250, 290, "Net Salary Paid",
-         dashboardNet, smallFont, headingFont);
+            DrawLabel(
+                hdc,
+                "EMPLOYEE MANAGEMENT",
+                20, 80, 190, 25,
+                smallFont,
+                RGB(190, 205, 225)
+            );
 
 
-         /* System Overview */
-/* System Overview */
-DrawLabel(
-    hdc,
-    "Employees by Department",
-    250, 445, 350, 35,
-    headingFont,
-    RGB(30, 45, 65)
-);
+            /* 5. Dashboard heading */
 
-RECT overviewRect = {250, 485, 600, 650};
+            DrawLabel(
+                hdc,
+                "Dashboard",
+                250, 35, 500, 45,
+                headingFont,
+                COLOR_TEXT
+            );
 
-DrawLabel(
-    hdc,
-    "Recent System Activities",
-    650, 445, 400, 35,
-    headingFont,
-    RGB(30, 45, 65)
-);
+            DrawLabel(
+                hdc,
+                "Welcome to your Employee Payroll System",
+                250, 85, 600, 30,
+                normalFont,
+                RGB(100, 110, 125)
+            );
 
-RECT activityRect = {650, 485, 1100, 650};
 
-SetTextColor(hdc, RGB(80, 90, 105));
-SetBkMode(hdc, TRANSPARENT);
+            /* 6. Summary cards */
 
-HFONT oldFont = (HFONT)SelectObject(hdc, smallFont);
+            DrawCard(
+                hdc, 250, 150,
+                "Active Employees",
+                dashboardEmployees,
+                smallFont, headingFont
+            );
 
-DrawTextA(
-    hdc,
-    dashboardDepartments,
-    -1,
-    &overviewRect,
-    DT_LEFT | DT_TOP
-);
+            DrawCard(
+                hdc, 520, 150,
+                "Gross Payroll",
+                dashboardGross,
+                smallFont, headingFont
+            );
 
-DrawTextA(
-    hdc,
-    dashboardActivities,
-    -1,
-    &activityRect,
-    DT_LEFT | DT_TOP
-);
+            DrawCard(
+                hdc, 790, 150,
+                "Attendance Rate",
+                dashboardAttendance,
+                smallFont, headingFont
+            );
 
-SelectObject(hdc, oldFont);
+            DrawCard(
+                hdc, 250, 290,
+                "Net Salary Paid",
+                dashboardNet,
+                smallFont, headingFont
+            );
 
-            /* Lower dashboard section */
-            DrawLabel(hdc, "System Overview",
-                      250, 320, 500, 35,
-                      headingFont, RGB(30, 45, 65));
 
-            DrawLabel(hdc, "Your payroll information will appear here.",
-                      250, 375, 650, 30,
-                      normalFont, RGB(100, 110, 125));
+            /* 7. Department overview */
+
+            DrawLabel(
+                hdc,
+                "Employees by Department",
+                250, 445, 350, 35,
+                headingFont,
+                COLOR_TEXT
+            );
+
+            RECT overviewRect = {
+                250, 485, 600, 650
+            };
+
+
+            /* 8. Recent activities */
+
+            DrawLabel(
+                hdc,
+                "Recent System Activities",
+                650, 445, 400, 35,
+                headingFont,
+                COLOR_TEXT
+            );
+
+            RECT activityRect = {
+                650, 485, 1100, 650
+            };
+
+
+            /* 9. Draw overview text */
+
+            SetTextColor(
+                hdc,
+                RGB(80, 90, 105)
+            );
+
+            SetBkMode(
+                hdc,
+                TRANSPARENT
+            );
+
+            HFONT oldFont =
+                (HFONT)SelectObject(hdc, smallFont);
+
+            DrawTextA(
+                hdc,
+                dashboardDepartments,
+                -1,
+                &overviewRect,
+                DT_LEFT | DT_TOP
+            );
+
+            DrawTextA(
+                hdc,
+                dashboardActivities,
+                -1,
+                &activityRect,
+                DT_LEFT | DT_TOP
+            );
+
+            SelectObject(hdc, oldFont);
+
+
+            /* 10. Release fonts */
 
             DeleteObject(headingFont);
             DeleteObject(normalFont);
             DeleteObject(smallFont);
 
+
             EndPaint(hwnd, &ps);
+
             return 0;
         }
 
+
+        case WM_DRAWITEM:
+{
+    LPDRAWITEMSTRUCT item =
+        (LPDRAWITEMSTRUCT)lParam;
+
+    HDC hdc = item->hDC;
+
+    RECT rect = item->rcItem;
+
+    COLORREF buttonColor = RGB(23, 43, 77);
+    COLORREF textColor = RGB(255, 255, 255);
+
+    if (item->itemState & ODS_SELECTED)
+    {
+        buttonColor = RGB(40, 120, 208);
+    }
+
+    HBRUSH brush = CreateSolidBrush(buttonColor);
+
+    FillRect(hdc, &rect, brush);
+
+    DeleteObject(brush);
+
+    SetBkMode(hdc, TRANSPARENT);
+
+    SetTextColor(hdc, textColor);
+
+    DrawTextA(
+        hdc,
+        item->hwndItem == NULL ? "" : 
+        (char[100]){0},
+        -1,
+        &rect,
+        DT_CENTER | DT_VCENTER | DT_SINGLELINE
+    );
+
+    char buttonText[100];
+
+    GetWindowTextA(
+        item->hwndItem,
+        buttonText,
+        sizeof(buttonText)
+    );
+
+    DrawTextA(
+        hdc,
+        buttonText,
+        -1,
+        &rect,
+        DT_CENTER | DT_VCENTER | DT_SINGLELINE
+    );
+
+    return TRUE;
+}
+
+
+        /* ==================================
+           CLOSE APPLICATION
+        ================================== */
         case WM_DESTROY:
+
             PostQuitMessage(0);
             return 0;
     }
 
-    return DefWindowProcA(hwnd, uMsg, wParam, lParam);
+    return DefWindowProcA(
+        hwnd,
+        uMsg,
+        wParam,
+        lParam
+    );
 }
+
 
 /* Application entry point */
 int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
